@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f766e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>MediScan AI - Smart Dawa Reminder & Bill Scanner</title>
+  <link rel="manifest" id="pwa-manifest" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #f4f7f6;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    .hide-scrollbar::-webkit-scrollbar { display: none; }
+    .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @keyframes pulseRing {
+      0% { transform: scale(0.95); opacity: 0.7; }
+      70% { transform: scale(1.1); opacity: 0; }
+      100% { transform: scale(0.95); opacity: 0; }
+    }
+    .pulse-ring { animation: pulseRing 2s infinite; }
+  </style>
+</head>
+<body class="text-slate-800 pb-24">
+
+  <!-- Top App Header -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-4 py-3 flex items-center justify-between shadow-sm">
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-xl bg-teal-600 text-white flex items-center justify-center shadow-sm font-bold text-lg">
+        💊
+      </div>
+      <div>
+        <h1 class="font-extrabold text-base tracking-tight text-slate-900 leading-none">MediScan AI</h1>
+        <span id="headerStoreBadge" class="text-[11px] font-medium text-teal-700">Smart Pharmacy Assistant</span>
+      </div>
+    </div>
+    <div class="flex items-center gap-2">
+      <span id="aiStatusDot" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+        <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Setup Key
+      </span>
+    </div>
+  </header>
+
+  <!-- Main Content Area -->
+  <main class="max-w-md mx-auto px-4 pt-4">
+
+    <!-- TAB 1: SCAN BILL -->
+    <section id="tab-scan" class="space-y-4">
+      <div class="bg-gradient-to-br from-teal-700 via-teal-600 to-emerald-600 rounded-2xl p-5 text-white shadow-md relative overflow-hidden">
+        <div class="relative z-10">
+          <span class="inline-block px-2.5 py-0.5 bg-white/20 rounded-full text-[11px] font-semibold mb-2">
+            AI Prescription & Marg Bill Reader
+          </span>
+          <h2 class="text-xl font-bold leading-snug">Bill ya Parchi Scan Karein</h2>
+          <p class="text-teal-50 text-xs mt-1 leading-relaxed">
+            Photo khinchein ya upload karein — AI khud dawai ka naam, dose aur alarm set kar dega.
+          </p>
+        </div>
+        <div class="absolute -right-6 -bottom-6 text-7xl opacity-15">🧾</div>
+      </div>
+
+      <!-- Camera / Upload Box -->
+      <div class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-sm space-y-3">
+        <input type="file" id="billFileInput" accept="image/*" capture="environment" class="hidden" onchange="handleImageUpload(event)" />
+        <input type="file" id="galleryFileInput" accept="image/*" class="hidden" onchange="handleImageUpload(event)" />
+
+        <div id="previewContainer" class="hidden relative rounded-xl overflow-hidden border border-slate-200 bg-slate-900">
+          <img id="billPreviewImg" src="" alt="Bill Preview" class="w-full max-h-60 object-contain mx-auto" />
+          <button onclick="clearImage()" class="absolute top-2 right-2 bg-black/70 text-white text-xs px-2.5 py-1 rounded-lg font-medium">
+            ✕ Hatayein
+          </button>
+        </div>
+
+        <div id="uploadButtons" class="grid grid-cols-2 gap-3">
+          <button onclick="document.getElementById('billFileInput').click()" class="flex flex-col items-center justify-center gap-1.5 bg-teal-600 hover:bg-teal-700 active:scale-[0.98] text-white py-4 px-3 rounded-xl font-semibold text-sm shadow-sm transition">
+            <span class="text-2xl">📸</span>
+            <span>Camera Se Khinchein</span>
+          </button>
+          <button onclick="document.getElementById('galleryFileInput').click()" class="flex flex-col items-center justify-center gap-1.5 bg-slate-100 hover:bg-slate-200 active:scale-[0.98] text-slate-800 py-4 px-3 rounded-xl font-semibold text-sm border border-slate-200 transition">
+            <span class="text-2xl">🖼️</span>
+            <span>Gallery Se Chunein</span>
+          </button>
+        </div>
+
+        <button id="analyzeBtn" onclick="analyzeBillWithAI()" class="hidden w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3.5 rounded-xl shadow-md flex items-center justify-center gap-2 transition">
+          <span>✨ AI Se Dawaiyan Nikalein</span>
+        </button>
+
+        <!-- Loading State -->
+        <div id="scanLoading" class="hidden py-6 text-center space-y-2">
+          <div class="w-10 h-10 border-4 border-teal-600 border-t-transparent rounded-full animate-spin mx-auto"></div>
+          <p class="text-sm font-bold text-slate-800">Indian Pharmacist AI bill padh raha hai...</p>
+          <p class="text-xs text-slate-500">Dawai ke brands aur dosage check ho rahe hain</p>
+        </div>
+
+        <!-- Error Alert -->
+        <div id="scanError" class="hidden bg-rose-50 border border-rose-200 text-rose-800 rounded-xl p-3 text-xs space-y-1">
+          <p class="font-bold">⚠️ Scan mein dikkat aayi:</p>
+          <p id="scanErrorText"></p>
+        </div>
+      </div>
+
+      <!-- Demo Bill Quick Test -->
+      <div class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-sm flex items-center justify-between">
+        <div>
+          <p class="text-xs font-bold text-slate-800">Test Karna Chahte Hain?</p>
+          <p class="text-[11px] text-slate-500">Sample Marg medical bill load karke dekhein</p>
+        </div>
+        <button onclick="loadDemoMedicines()" class="px-3.5 py-2 bg-teal-50 hover:bg-teal-100 text-teal-700 font-bold text-xs rounded-xl border border-teal-200 transition">
+          Demo Bill Load Karein
+        </button>
+      </div>
+
+      <!-- Quick Tips for Doctor Handwriting -->
+      <div class="bg-amber-50/80 border border-amber-200/80 rounded-2xl p-3.5 text-xs text-amber-900 space-y-1">
+        <p class="font-bold">💡 Behtar Result Ke Liye Tip:</p>
+        <p class="text-[11px] leading-relaxed">
+          Doctor ki parchi ke saath agar aapke paas <strong>Medical Store ka printed bill</strong> hai, toh use scan karein—usme dawai ka naam aur quantity 100% saaf padhi jati hai.
+        </p>
+      </div>
+    </section>
+
+    <!-- TAB 2: MY SCHEDULE -->
+    <section id="tab-schedule" class="hidden space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-lg font-extrabold text-slate-900">Mera Dawa Schedule</h2>
+          <p class="text-xs text-slate-500">Galat spelling ho toh ✏️ Edit dabayein</p>
+        </div>
+        <button onclick="openEditModal(-1)" class="px-3 py-1.5 bg-teal-600 text-white text-xs font-bold rounded-xl shadow-sm">
+          + Nayi Dawa
+        </button>
+      </div>
+
+      <div id="scheduleList" class="space-y-3"></div>
+    </section>
+
+    <!-- TAB 3: REFILLS & WHATSAPP ORDER -->
+    <section id="tab-refills" class="hidden space-y-4">
+      <div>
+        <h2 class="text-lg font-extrabold text-slate-900">Stock & WhatsApp Re-Order</h2>
+        <p class="text-xs text-slate-500">Goli khane par 'Dose Liya' dabayein aur refill order karein</p>
+      </div>
+
+      <!-- Direct WhatsApp Order Card -->
+      <div class="bg-gradient-to-r from-emerald-600 to-green-600 rounded-2xl p-4 text-white shadow-md space-y-3">
+        <div class="flex items-start justify-between">
+          <div>
+            <span class="text-[10px] uppercase tracking-wider font-bold bg-white/20 px-2 py-0.5 rounded">1-Click Chemist Order</span>
+            <h3 id="refillStoreName" class="text-base font-bold mt-1">Apna Medical Store</h3>
+            <p id="refillStorePhone" class="text-xs text-emerald-100">Settings mein store number save karein</p>
+          </div>
+          <span class="text-3xl">📲</span>
+        </div>
+        <button onclick="orderAllOnWhatsApp()" class="w-full bg-white text-emerald-800 hover:bg-emerald-50 font-extrabold text-sm py-3 rounded-xl shadow-sm flex items-center justify-center gap-2 transition">
+          <span>WhatsApp Par Dawai Mangwayein</span>
+        </button>
+      </div>
+
+      <!-- Caregiver Alert Card -->
+      <div id="caregiverBox" class="hidden bg-amber-50 border border-amber-200 rounded-2xl p-3.5 flex items-center justify-between gap-3">
+        <div>
+          <p class="text-xs font-bold text-amber-900">Family Caregiver Alert</p>
+          <p class="text-[11px] text-amber-700">Ghar ke sadasya ko dawai ka update bhejein</p>
+        </div>
+        <button onclick="sendCaregiverWhatsApp()" class="px-3 py-2 bg-amber-600 text-white text-xs font-bold rounded-xl shrink-0">
+          Update Bhejein
+        </button>
+      </div>
+
+      <div id="refillList" class="space-y-3"></div>
+    </section>
+
+    <!-- TAB 4: SETTINGS -->
+    <section id="tab-settings" class="hidden space-y-4">
+      <div>
+        <h2 class="text-lg font-extrabold text-slate-900">App & Shop Settings</h2>
+        <p class="text-xs text-slate-500">AI Key, Medical Store aur Voice Alarm setup</p>
+      </div>
+
+      <!-- Gemini API Key Card -->
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+        <div class="flex items-center justify-between">
+          <label class="text-xs font-extrabold text-slate-800">🔑 Google Gemini API Key (AI Scanner)</label>
+          <a href="https://aistudio.google.com/apikey" target="_blank" class="text-[11px] font-bold text-teal-600 underline">Free Key Lein ↗</a>
+        </div>
+        <input type="password" id="settingApiKey" placeholder="AIzaSy... yahan paste karein" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:outline-none focus:border-teal-600" />
+        <p class="text-[11px] text-slate-500">Ye key sirf aapke phone mein safe rehti hai.</p>
+      </div>
+
+      <!-- Linked Medical Store Card -->
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+        <h3 class="text-xs font-extrabold text-slate-800">🏥 Linked Medical Store (Re-Order Ke Liye)</h3>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-600 mb-1">Medical Store Ka Naam</label>
+          <input type="text" id="settingStoreName" placeholder="e.g. Azhar Medical Hall" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:outline-none focus:border-teal-600" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-600 mb-1">Store WhatsApp Number (10 digits ya 91 ke saath)</label>
+          <input type="tel" id="settingStorePhone" placeholder="e.g. 9876543210" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:outline-none focus:border-teal-600" />
+          <p class="text-[10px] text-teal-700 mt-1">✓ App apne aap India code (+91) laga lega.</p>
+        </div>
+      </div>
+
+      <!-- Family Caregiver Card -->
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+        <h3 class="text-xs font-extrabold text-slate-800">❤️ Family Caregiver (Optional)</h3>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-600 mb-1">Caregiver WhatsApp Number</label>
+          <input type="tel" id="settingCaregiverPhone" placeholder="e.g. 9876543210" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:outline-none focus:border-teal-600" />
+        </div>
+      </div>
+
+      <!-- Hindi Voice Alert Card -->
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-xs font-extrabold text-slate-800">🔊 Hindi Voice Reminder</h3>
+            <p class="text-[11px] text-slate-500">Bol kar dawai ka naam aur time batayega</p>
+          </div>
+          <button onclick="testHindiVoice()" class="px-3 py-1.5 bg-teal-50 text-teal-700 border border-teal-200 rounded-xl text-xs font-bold">
+            Test Voice
+          </button>
+        </div>
+      </div>
+
+      <button onclick="saveSettings()" class="w-full bg-teal-600 hover:bg-teal-700 text-white font-extrabold py-3.5 rounded-xl shadow-md text-sm transition">
+        ✓ Save Settings
+      </button>
+
+      <button onclick="resetAllData()" class="w-full bg-rose-50 text-rose-700 border border-rose-200 font-bold py-2.5 rounded-xl text-xs">
+        Delete All Saved Data
+      </button>
+    </section>
+
+  </main>
+
+  <!-- EDIT / ADD MEDICINE MODAL -->
+  <div id="editModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-3">
+    <div class="bg-white w-full max-w-md rounded-2xl p-5 space-y-3.5 shadow-xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+        <h3 id="modalTitle" class="font-extrabold text-base text-slate-900">Dawai Sudharein (Edit)</h3>
+        <button onclick="closeEditModal()" class="text-slate-400 hover:text-slate-700 text-lg font-bold">✕</button>
+      </div>
+
+      <input type="hidden" id="editIndex" value="-1" />
+
+      <div>
+        <label class="block text-[11px] font-bold text-slate-600 mb-1">Dawai Ka Naam (Brand Name)</label>
+        <input type="text" id="editName" placeholder="e.g. Pan-D Capsule" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm font-semibold" />
+      </div>
+
+      <div>
+        <label class="block text-[11px] font-bold text-slate-600 mb-1">Salt / Kis Kaam Aati Hai</label>
+        <input type="text" id="editPurpose" placeholder="e.g. Gas / Acidity" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm" />
+      </div>
+
+      <div>
+        <label class="block text-[11px] font-bold text-slate-600 mb-1">Kab Khani Hai (Timing)</label>
+        <div class="grid grid-cols-3 gap-2">
+          <label class="flex items-center gap-1.5 p-2 border rounded-xl text-xs font-semibold bg-slate-50">
+            <input type="checkbox" id="editMorning" class="accent-teal-600" /> Subah
+          </label>
+          <label class="flex items-center gap-1.5 p-2 border rounded-xl text-xs font-semibold bg-slate-50">
+            <input type="checkbox" id="editAfternoon" class="accent-teal-600" /> Dopahar
+          </label>
+          <label class="flex items-center gap-1.5 p-2 border rounded-xl text-xs font-semibold bg-slate-50">
+            <input type="checkbox" id="editNight" class="accent-teal-600" /> Raat
+          </label>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-[11px] font-bold text-slate-600 mb-1">Khane Ka Niyam</label>
+          <select id="editFood" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-semibold bg-white">
+            <option value="Khane ke baad">Khane ke baad</option>
+            <option value="Khali pet (Subah)">Khali pet (Subah)</option>
+            <option value="Khane se pehle">Khane se pehle</option>
+            <option value="Sone se pehle">Sone se pehle</option>
+            <option value="Zaroorat padne par (SOS)">Zaroorat padne par (SOS)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-600 mb-1">Total Goli / Qty</label>
+          <input type="number" id="editQty" value="10" min="1" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm font-semibold" />
+        </div>
+      </div>
+
+      <div class="flex gap-2 pt-2">
+        <button onclick="closeEditModal()" class="flex-1 py-2.5 bg-slate-100 text-slate-700 font-bold text-xs rounded-xl">Cancel</button>
+        <button onclick="saveMedicineEdit()" class="flex-1 py-2.5 bg-teal-600 text-white font-bold text-xs rounded-xl shadow-sm">Save Karein</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Navigation Bar -->
+  <nav class="fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 px-2 py-1.5 flex justify-around items-center shadow-lg">
+    <button onclick="switchTab('scan')" id="nav-scan" class="nav-btn flex flex-col items-center py-1 px-3 rounded-xl text-teal-700 bg-teal-50 font-bold">
+      <span class="text-lg">📷</span>
+      <span class="text-[10px] mt-0.5">Scan Bill</span>
+    </button>
+    <button onclick="switchTab('schedule')" id="nav-schedule" class="nav-btn flex flex-col items-center py-1 px-3 rounded-xl text-slate-500 font-medium">
+      <span class="text-lg">📅</span>
+      <span class="text-[10px] mt-0.5">My Schedule</span>
+    </button>
+    <button onclick="switchTab('refills')" id="nav-refills" class="nav-btn flex flex-col items-center py-1 px-3 rounded-xl text-slate-500 font-medium">
+      <span class="text-lg">💊</span>
+      <span class="text-[10px] mt-0.5">Refills & Order</span>
+    </button>
+    <button onclick="switchTab('settings')" id="nav-settings" class="nav-btn flex flex-col items-center py-1 px-3 rounded-xl text-slate-500 font-medium">
+      <span class="text-lg">⚙️</span>
+      <span class="text-[10px] mt-0.5">Settings</span>
+    </button>
+  </nav>
+
+  <script>
+    // --- PWA Manifest Setup ---
+    const manifestData = {
+      name: "MediScan AI - Dawa Reminder",
+      short_name: "MediScan AI",
+      start_url: ".",
+      display: "standalone",
+      background_color: "#f4f7f6",
+      theme_color: "#0f766e",
+      icons: [{
+        src: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%230f766e'/><text x='50' y='66' font-size='54' text-anchor='middle'>💊</text></svg>",
+        sizes: "512x512",
+        type: "image/svg+xml"
+      }]
+    };
+    document.getElementById('pwa-manifest').setAttribute('href', 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(manifestData)));
+
+    // --- State Management ---
+    let medicines = JSON.parse(localStorage.getItem('mediscan_meds') || '[]');
+    let settings = JSON.parse(localStorage.getItem('mediscan_settings') || '{"apiKey":"","storeName":"","storePhone":"","caregiverPhone":""}');
+    let currentImageBase64 = "";
+    let currentImageMime = "image/jpeg";
+
+    // --- Phone Number Normalizer (Auto +91 for India) ---
+    function formatIndianWhatsAppNumber(rawInput) {
+      if (!rawInput) return "";
+      // Remove +, spaces, dashes, brackets
+      let digits = String(rawInput).replace(/\D/g, '');
+      // Strip leading 0 if 11 digits (e.g., 09876543210 -> 9876543210)
+      if (digits.length === 11 && digits.startsWith('0')) {
+        digits = digits.substring(1);
+      }
+      // If 10 digits Indian mobile number, prepend 91
+      if (digits.length === 10) {
+        return '91' + digits;
+      }
+      return digits;
+    }
+
+    // --- Init UI ---
+    function initApp() {
+      document.getElementById('settingApiKey').value = settings.apiKey || '';
+      document.getElementById('settingStoreName').value = settings.storeName || '';
+      document.getElementById('settingStorePhone').value = settings.storePhone || '';
+      document.getElementById('settingCaregiverPhone').value = settings.caregiverPhone || '';
+      updateStatusBadges();
+      renderMedicines();
+    }
+
+    function updateStatusBadges() {
+      const dot = document.getElementById('aiStatusDot');
+      if (settings.apiKey && settings.apiKey.trim().startsWith('AIza')) {
+        dot.className = "inline-flex items-center gap-1
