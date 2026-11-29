@@ -1,327 +1,206 @@
 <!DOCTYPE html>
 <html lang="hi">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#0f766e" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>MediScan AI - Smart Dawa Reminder & Bill Scanner</title>
-  <link rel="manifest" id="pwa-manifest" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>MediScan AI - Dawa Reminder</title>
+  <link id="pwa-manifest" rel="manifest" href="">
+  <meta name="theme-color" content="#0f766e">
   <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
-    body {
-      font-family: 'Plus Jakarta Sans', sans-serif;
-      background-color: #f4f7f6;
-      -webkit-tap-highlight-color: transparent;
-      user-select: none;
-    }
-    .hide-scrollbar::-webkit-scrollbar { display: none; }
-    .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-    @keyframes pulseRing {
-      0% { transform: scale(0.95); opacity: 0.7; }
-      70% { transform: scale(1.1); opacity: 0; }
-      100% { transform: scale(0.95); opacity: 0; }
-    }
-    .pulse-ring { animation: pulseRing 2s infinite; }
+    body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #f4f7f6; -webkit-tap-highlight-color: transparent; }
   </style>
 </head>
-<body class="text-slate-800 pb-24">
+<body class="text-slate-800 antialiased selection:bg-teal-100">
 
-  <!-- Top App Header -->
-  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-4 py-3 flex items-center justify-between shadow-sm">
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 px-4 py-3 flex items-center justify-between shadow-sm">
     <div class="flex items-center gap-2.5">
-      <div class="w-9 h-9 rounded-xl bg-teal-600 text-white flex items-center justify-center shadow-sm font-bold text-lg">
-        💊
-      </div>
+      <div class="bg-teal-600 text-white p-2 rounded-xl shadow-sm text-lg leading-none">💊</div>
       <div>
-        <h1 class="font-extrabold text-base tracking-tight text-slate-900 leading-none">MediScan AI</h1>
-        <span id="headerStoreBadge" class="text-[11px] font-medium text-teal-700">Smart Pharmacy Assistant</span>
+        <h1 class="text-base font-extrabold text-slate-900 leading-tight">MediScan AI</h1>
+        <p class="text-[11px] font-medium text-slate-500">Dawa &amp; Refill Sahayak</p>
       </div>
     </div>
-    <div class="flex items-center gap-2">
-      <span id="aiStatusDot" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
-        <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Setup Key
-      </span>
-    </div>
+    <button type="button" id="aiStatusDot" onclick="switchTab('settings')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-200 cursor-pointer">
+      <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Setup Key
+    </button>
   </header>
 
-  <!-- Main Content Area -->
-  <main class="max-w-md mx-auto px-4 pt-4">
+  <main class="max-w-md mx-auto p-4 pb-24">
 
-    <!-- TAB 1: SCAN BILL -->
-    <section id="tab-scan" class="space-y-4">
-      <div class="bg-gradient-to-br from-teal-700 via-teal-600 to-emerald-600 rounded-2xl p-5 text-white shadow-md relative overflow-hidden">
-        <div class="relative z-10">
-          <span class="inline-block px-2.5 py-0.5 bg-white/20 rounded-full text-[11px] font-semibold mb-2">
-            AI Prescription & Marg Bill Reader
-          </span>
-          <h2 class="text-xl font-bold leading-snug">Bill ya Parchi Scan Karein</h2>
-          <p class="text-teal-50 text-xs mt-1 leading-relaxed">
-            Photo khinchein ya upload karein — AI khud dawai ka naam, dose aur alarm set kar dega.
-          </p>
-        </div>
-        <div class="absolute -right-6 -bottom-6 text-7xl opacity-15">🧾</div>
-      </div>
-
-      <!-- Camera / Upload Box -->
-      <div class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-sm space-y-3">
-        <input type="file" id="billFileInput" accept="image/*" capture="environment" class="hidden" onchange="handleImageUpload(event)" />
-        <input type="file" id="galleryFileInput" accept="image/*" class="hidden" onchange="handleImageUpload(event)" />
-
-        <div id="previewContainer" class="hidden relative rounded-xl overflow-hidden border border-slate-200 bg-slate-900">
-          <img id="billPreviewImg" src="" alt="Bill Preview" class="w-full max-h-60 object-contain mx-auto" />
-          <button onclick="clearImage()" class="absolute top-2 right-2 bg-black/70 text-white text-xs px-2.5 py-1 rounded-lg font-medium">
-            ✕ Hatayein
-          </button>
-        </div>
-
-        <div id="uploadButtons" class="grid grid-cols-2 gap-3">
-          <button onclick="document.getElementById('billFileInput').click()" class="flex flex-col items-center justify-center gap-1.5 bg-teal-600 hover:bg-teal-700 active:scale-[0.98] text-white py-4 px-3 rounded-xl font-semibold text-sm shadow-sm transition">
-            <span class="text-2xl">📸</span>
-            <span>Camera Se Khinchein</span>
-          </button>
-          <button onclick="document.getElementById('galleryFileInput').click()" class="flex flex-col items-center justify-center gap-1.5 bg-slate-100 hover:bg-slate-200 active:scale-[0.98] text-slate-800 py-4 px-3 rounded-xl font-semibold text-sm border border-slate-200 transition">
-            <span class="text-2xl">🖼️</span>
-            <span>Gallery Se Chunein</span>
-          </button>
-        </div>
-
-        <button id="analyzeBtn" onclick="analyzeBillWithAI()" class="hidden w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3.5 rounded-xl shadow-md flex items-center justify-center gap-2 transition">
-          <span>✨ AI Se Dawaiyan Nikalein</span>
-        </button>
-
-        <!-- Loading State -->
-        <div id="scanLoading" class="hidden py-6 text-center space-y-2">
-          <div class="w-10 h-10 border-4 border-teal-600 border-t-transparent rounded-full animate-spin mx-auto"></div>
-          <p class="text-sm font-bold text-slate-800">Indian Pharmacist AI bill padh raha hai...</p>
-          <p class="text-xs text-slate-500">Dawai ke brands aur dosage check ho rahe hain</p>
-        </div>
-
-        <!-- Error Alert -->
-        <div id="scanError" class="hidden bg-rose-50 border border-rose-200 text-rose-800 rounded-xl p-3 text-xs space-y-1">
-          <p class="font-bold">⚠️ Scan mein dikkat aayi:</p>
-          <p id="scanErrorText"></p>
-        </div>
-      </div>
-
-      <!-- Demo Bill Quick Test -->
-      <div class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-sm flex items-center justify-between">
+    <section id="view-scan" class="tab-view space-y-4">
+      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm text-center space-y-4">
+        <div class="w-14 h-14 bg-teal-50 text-teal-600 rounded-2xl flex items-center justify-center text-3xl mx-auto">🩺</div>
         <div>
-          <p class="text-xs font-bold text-slate-800">Test Karna Chahte Hain?</p>
-          <p class="text-[11px] text-slate-500">Sample Marg medical bill load karke dekhein</p>
+          <h2 class="text-lg font-extrabold text-slate-900">Naya Bill ya Parcha Scan Karein</h2>
+          <p class="text-xs text-slate-500 mt-1">Camera se photo khinchein ya gallery se chunein. AI khud dawa ka naam aur samay nikal lega.</p>
         </div>
-        <button onclick="loadDemoMedicines()" class="px-3.5 py-2 bg-teal-50 hover:bg-teal-100 text-teal-700 font-bold text-xs rounded-xl border border-teal-200 transition">
-          Demo Bill Load Karein
-        </button>
+
+        <input type="file" id="cameraInput" accept="image/*" capture="environment" class="hidden" onchange="handleImageUpload(event)">
+        <input type="file" id="galleryInput" accept="image/*" class="hidden" onchange="handleImageUpload(event)">
+
+        <div class="grid grid-cols-2 gap-3 pt-1">
+          <label for="cameraInput" class="cursor-pointer flex flex-col items-center justify-center gap-1.5 bg-teal-600 hover:bg-teal-700 active:scale-95 transition text-white font-bold py-3.5 px-3 rounded-xl shadow-sm text-xs">
+            <span class="text-xl">📸</span>
+            <span>Camera Se Khinchein</span>
+          </label>
+          <label for="galleryInput" class="cursor-pointer flex flex-col items-center justify-center gap-1.5 bg-slate-100 hover:bg-slate-200 active:scale-95 transition text-slate-700 font-bold py-3.5 px-3 rounded-xl border border-slate-200 text-xs">
+            <span class="text-xl">🖼️</span>
+            <span>Gallery Se Chunein</span>
+          </label>
+        </div>
+
+        <div id="previewContainer" class="hidden mt-4 space-y-3 text-left">
+          <div class="relative">
+            <img id="billPreview" alt="Bill Preview" class="w-full max-h-64 object-contain rounded-xl border border-slate-200 bg-slate-50">
+            <button type="button" onclick="clearImage()" class="absolute top-2 right-2 bg-slate-900/75 text-white text-xs font-bold px-2.5 py-1 rounded-lg">✕ Hatayein</button>
+          </div>
+          <button type="button" id="scanBtn" onclick="analyzeBillWithAI()" class="w-full py-3 bg-teal-600 hover:bg-teal-700 text-white font-bold rounded-xl shadow-sm text-sm transition">
+            ✨ AI Se Dawa Nikalein
+          </button>
+        </div>
+
+        <div id="scanLoading" class="hidden py-4 text-center space-y-2">
+          <div class="w-8 h-8 border-4 border-teal-200 border-t-teal-600 rounded-full animate-spin mx-auto"></div>
+          <p class="text-xs font-bold text-teal-700">AI parcha padh raha hai... Kripya intezaar karein</p>
+        </div>
       </div>
 
-      <!-- Quick Tips for Doctor Handwriting -->
-      <div class="bg-amber-50/80 border border-amber-200/80 rounded-2xl p-3.5 text-xs text-amber-900 space-y-1">
-        <p class="font-bold">💡 Behtar Result Ke Liye Tip:</p>
-        <p class="text-[11px] leading-relaxed">
-          Doctor ki parchi ke saath agar aapke paas <strong>Medical Store ka printed bill</strong> hai, toh use scan karein—usme dawai ka naam aur quantity 100% saaf padhi jati hai.
-        </p>
+      <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-center justify-between gap-3">
+        <div>
+          <h3 class="text-xs font-extrabold text-amber-900">Test Karna Chahte Hain?</h3>
+          <p class="text-[11px] text-amber-700 mt-0.5">Bina API key ke demo dawaiyan load karke app dekhein.</p>
+        </div>
+        <button type="button" onclick="loadDemoMedicines()" class="shrink-0 bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs px-3.5 py-2.5 rounded-xl shadow-sm active:scale-95 transition">
+          ⚡ Demo Bill Load Karein
+        </button>
       </div>
     </section>
 
-    <!-- TAB 2: MY SCHEDULE -->
-    <section id="tab-schedule" class="hidden space-y-4">
+    <section id="view-schedule" class="tab-view hidden space-y-4">
       <div class="flex items-center justify-between">
         <div>
-          <h2 class="text-lg font-extrabold text-slate-900">Mera Dawa Schedule</h2>
-          <p class="text-xs text-slate-500">Galat spelling ho toh ✏️ Edit dabayein</p>
+          <h2 class="text-lg font-extrabold text-slate-900">Aaj Ki Dawaiyan</h2>
+          <p class="text-xs text-slate-500">Samay par dawa lein aur track karein</p>
         </div>
-        <button onclick="openEditModal(-1)" class="px-3 py-1.5 bg-teal-600 text-white text-xs font-bold rounded-xl shadow-sm">
-          + Nayi Dawa
+        <button type="button" onclick="openEditModal(-1)" class="bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs px-3.5 py-2 rounded-xl shadow-sm active:scale-95 transition">
+          + Add Karein
         </button>
       </div>
-
-      <div id="scheduleList" class="space-y-3"></div>
+      <div id="medicineList" class="space-y-3"></div>
     </section>
 
-    <!-- TAB 3: REFILLS & WHATSAPP ORDER -->
-    <section id="tab-refills" class="hidden space-y-4">
+    <section id="view-refills" class="tab-view hidden space-y-4">
       <div>
-        <h2 class="text-lg font-extrabold text-slate-900">Stock & WhatsApp Re-Order</h2>
-        <p class="text-xs text-slate-500">Goli khane par 'Dose Liya' dabayein aur refill order karein</p>
+        <h2 class="text-lg font-extrabold text-slate-900">Refills &amp; Medical Store Order</h2>
+        <p class="text-xs text-slate-500">Kam bachi dawaiyan aur WhatsApp par seedha order</p>
       </div>
-
-      <!-- Direct WhatsApp Order Card -->
-      <div class="bg-gradient-to-r from-emerald-600 to-green-600 rounded-2xl p-4 text-white shadow-md space-y-3">
-        <div class="flex items-start justify-between">
-          <div>
-            <span class="text-[10px] uppercase tracking-wider font-bold bg-white/20 px-2 py-0.5 rounded">1-Click Chemist Order</span>
-            <h3 id="refillStoreName" class="text-base font-bold mt-1">Apna Medical Store</h3>
-            <p id="refillStorePhone" class="text-xs text-emerald-100">Settings mein store number save karein</p>
-          </div>
-          <span class="text-3xl">📲</span>
-        </div>
-        <button onclick="orderAllOnWhatsApp()" class="w-full bg-white text-emerald-800 hover:bg-emerald-50 font-extrabold text-sm py-3 rounded-xl shadow-sm flex items-center justify-center gap-2 transition">
-          <span>WhatsApp Par Dawai Mangwayein</span>
-        </button>
-      </div>
-
-      <!-- Caregiver Alert Card -->
-      <div id="caregiverBox" class="hidden bg-amber-50 border border-amber-200 rounded-2xl p-3.5 flex items-center justify-between gap-3">
-        <div>
-          <p class="text-xs font-bold text-amber-900">Family Caregiver Alert</p>
-          <p class="text-[11px] text-amber-700">Ghar ke sadasya ko dawai ka update bhejein</p>
-        </div>
-        <button onclick="sendCaregiverWhatsApp()" class="px-3 py-2 bg-amber-600 text-white text-xs font-bold rounded-xl shrink-0">
-          Update Bhejein
-        </button>
-      </div>
-
       <div id="refillList" class="space-y-3"></div>
     </section>
 
-    <!-- TAB 4: SETTINGS -->
-    <section id="tab-settings" class="hidden space-y-4">
-      <div>
-        <h2 class="text-lg font-extrabold text-slate-900">App & Shop Settings</h2>
-        <p class="text-xs text-slate-500">AI Key, Medical Store aur Voice Alarm setup</p>
-      </div>
-
-      <!-- Gemini API Key Card -->
-      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
-        <div class="flex items-center justify-between">
-          <label class="text-xs font-extrabold text-slate-800">🔑 Google Gemini API Key (AI Scanner)</label>
-          <a href="https://aistudio.google.com/apikey" target="_blank" class="text-[11px] font-bold text-teal-600 underline">Free Key Lein ↗</a>
-        </div>
-        <input type="password" id="settingApiKey" placeholder="AIzaSy... yahan paste karein" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:outline-none focus:border-teal-600" />
-        <p class="text-[11px] text-slate-500">Ye key sirf aapke phone mein safe rehti hai.</p>
-      </div>
-
-      <!-- Linked Medical Store Card -->
-      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
-        <h3 class="text-xs font-extrabold text-slate-800">🏥 Linked Medical Store (Re-Order Ke Liye)</h3>
+    <section id="view-settings" class="tab-view hidden space-y-4">
+      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
         <div>
-          <label class="block text-[11px] font-semibold text-slate-600 mb-1">Medical Store Ka Naam</label>
-          <input type="text" id="settingStoreName" placeholder="e.g. Azhar Medical Hall" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:outline-none focus:border-teal-600" />
+          <h2 class="text-lg font-extrabold text-slate-900">App Settings</h2>
+          <p class="text-xs text-slate-500">Gemini AI Key aur Medical Store details save karein</p>
         </div>
-        <div>
-          <label class="block text-[11px] font-semibold text-slate-600 mb-1">Store WhatsApp Number (10 digits ya 91 ke saath)</label>
-          <input type="tel" id="settingStorePhone" placeholder="e.g. 9876543210" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:outline-none focus:border-teal-600" />
-          <p class="text-[10px] text-teal-700 mt-1">✓ App apne aap India code (+91) laga lega.</p>
-        </div>
-      </div>
 
-      <!-- Family Caregiver Card -->
-      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
-        <h3 class="text-xs font-extrabold text-slate-800">❤️ Family Caregiver (Optional)</h3>
-        <div>
-          <label class="block text-[11px] font-semibold text-slate-600 mb-1">Caregiver WhatsApp Number</label>
-          <input type="tel" id="settingCaregiverPhone" placeholder="e.g. 9876543210" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:outline-none focus:border-teal-600" />
-        </div>
-      </div>
-
-      <!-- Hindi Voice Alert Card -->
-      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
-        <div class="flex items-center justify-between">
+        <div class="space-y-3">
           <div>
-            <h3 class="text-xs font-extrabold text-slate-800">🔊 Hindi Voice Reminder</h3>
-            <p class="text-[11px] text-slate-500">Bol kar dawai ka naam aur time batayega</p>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Gemini API Key (AI Scan ke liye)</label>
+            <input type="password" id="settingApiKey" placeholder="AIzaSy..." class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:border-teal-600">
+            <p class="text-[11px] text-slate-400 mt-1">Aapki key sirf aapke phone ke browser mein safe rehti hai.</p>
           </div>
-          <button onclick="testHindiVoice()" class="px-3 py-1.5 bg-teal-50 text-teal-700 border border-teal-200 rounded-xl text-xs font-bold">
-            Test Voice
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Medical Store Ka Naam</label>
+            <input type="text" id="settingStoreName" placeholder="e.g., Apollo Pharmacy / Gupta Medical" class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:border-teal-600">
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Store WhatsApp Number</label>
+            <input type="tel" id="settingStorePhone" placeholder="e.g., 9876543210" class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:border-teal-600">
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Caregiver / Family WhatsApp Number</label>
+            <input type="tel" id="settingCaregiverPhone" placeholder="e.g., 9876543210" class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:border-teal-600">
+          </div>
+
+          <button type="button" onclick="saveSettings()" class="w-full py-3 bg-teal-600 hover:bg-teal-700 text-white font-bold rounded-xl shadow-sm text-sm transition">
+            💾 Settings Save Karein
           </button>
+          <p id="settingsSavedMsg" class="hidden text-center text-xs font-bold text-emerald-600">✅ Settings save ho gayi hain!</p>
         </div>
       </div>
-
-      <button onclick="saveSettings()" class="w-full bg-teal-600 hover:bg-teal-700 text-white font-extrabold py-3.5 rounded-xl shadow-md text-sm transition">
-        ✓ Save Settings
-      </button>
-
-      <button onclick="resetAllData()" class="w-full bg-rose-50 text-rose-700 border border-rose-200 font-bold py-2.5 rounded-xl text-xs">
-        Delete All Saved Data
-      </button>
     </section>
 
   </main>
 
-  <!-- EDIT / ADD MEDICINE MODAL -->
-  <div id="editModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-3">
-    <div class="bg-white w-full max-w-md rounded-2xl p-5 space-y-3.5 shadow-xl max-h-[90vh] overflow-y-auto">
-      <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
-        <h3 id="modalTitle" class="font-extrabold text-base text-slate-900">Dawai Sudharein (Edit)</h3>
-        <button onclick="closeEditModal()" class="text-slate-400 hover:text-slate-700 text-lg font-bold">✕</button>
-      </div>
-
-      <input type="hidden" id="editIndex" value="-1" />
-
-      <div>
-        <label class="block text-[11px] font-bold text-slate-600 mb-1">Dawai Ka Naam (Brand Name)</label>
-        <input type="text" id="editName" placeholder="e.g. Pan-D Capsule" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm font-semibold" />
-      </div>
-
-      <div>
-        <label class="block text-[11px] font-bold text-slate-600 mb-1">Salt / Kis Kaam Aati Hai</label>
-        <input type="text" id="editPurpose" placeholder="e.g. Gas / Acidity" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm" />
-      </div>
-
-      <div>
-        <label class="block text-[11px] font-bold text-slate-600 mb-1">Kab Khani Hai (Timing)</label>
-        <div class="grid grid-cols-3 gap-2">
-          <label class="flex items-center gap-1.5 p-2 border rounded-xl text-xs font-semibold bg-slate-50">
-            <input type="checkbox" id="editMorning" class="accent-teal-600" /> Subah
-          </label>
-          <label class="flex items-center gap-1.5 p-2 border rounded-xl text-xs font-semibold bg-slate-50">
-            <input type="checkbox" id="editAfternoon" class="accent-teal-600" /> Dopahar
-          </label>
-          <label class="flex items-center gap-1.5 p-2 border rounded-xl text-xs font-semibold bg-slate-50">
-            <input type="checkbox" id="editNight" class="accent-teal-600" /> Raat
-          </label>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-2 gap-3">
+  <div id="editModal" class="fixed inset-0 bg-slate-900/50 z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-sm p-5 space-y-4 shadow-xl">
+      <h3 id="editModalTitle" class="text-base font-extrabold text-slate-900">Dawa Ki Jankari</h3>
+      <div class="space-y-3">
         <div>
-          <label class="block text-[11px] font-bold text-slate-600 mb-1">Khane Ka Niyam</label>
-          <select id="editFood" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-semibold bg-white">
-            <option value="Khane ke baad">Khane ke baad</option>
-            <option value="Khali pet (Subah)">Khali pet (Subah)</option>
-            <option value="Khane se pehle">Khane se pehle</option>
-            <option value="Sone se pehle">Sone se pehle</option>
-            <option value="Zaroorat padne par (SOS)">Zaroorat padne par (SOS)</option>
-          </select>
+          <label class="block text-[11px] font-bold text-slate-600 mb-1">Dawa Ka Naam</label>
+          <input type="text" id="editName" placeholder="e.g., Dolo 650mg" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm">
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-600 mb-1">Matra (Dosage)</label>
+          <input type="text" id="editDosage" value="1 Goli" placeholder="e.g., 1 Goli / 5ml" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm">
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">Samay (Time)</label>
+            <select id="editTime" class="w-full px-2.5 py-2 border border-slate-300 rounded-xl text-xs bg-white">
+              <option value="Subah (8:00 AM)">Subah (8:00 AM)</option>
+              <option value="Dopahar (1:00 PM)">Dopahar (1:00 PM)</option>
+              <option value="Shaam (6:00 PM)">Shaam (6:00 PM)</option>
+              <option value="Raat (9:00 PM)">Raat (9:00 PM)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">Khane Ka Niyam</label>
+            <select id="editFood" class="w-full px-2.5 py-2 border border-slate-300 rounded-xl text-xs bg-white">
+              <option value="Khane ke baad">Khane ke baad</option>
+              <option value="Khane se pehle">Khane se pehle</option>
+              <option value="Kisi bhi samay">Kisi bhi samay</option>
+            </select>
+          </div>
         </div>
         <div>
           <label class="block text-[11px] font-bold text-slate-600 mb-1">Total Goli / Qty</label>
-          <input type="number" id="editQty" value="10" min="1" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm font-semibold" />
+          <input type="number" id="editQty" value="10" min="0" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm">
         </div>
       </div>
-
       <div class="flex gap-2 pt-2">
-        <button onclick="closeEditModal()" class="flex-1 py-2.5 bg-slate-100 text-slate-700 font-bold text-xs rounded-xl">Cancel</button>
-        <button onclick="saveMedicineEdit()" class="flex-1 py-2.5 bg-teal-600 text-white font-bold text-xs rounded-xl shadow-sm">Save Karein</button>
+        <button type="button" onclick="closeEditModal()" class="flex-1 py-2.5 bg-slate-100 text-slate-700 font-bold text-xs rounded-xl">Cancel</button>
+        <button type="button" onclick="saveMedicineEdit()" class="flex-1 py-2.5 bg-teal-600 text-white font-bold text-xs rounded-xl shadow-sm">Save Karein</button>
       </div>
     </div>
   </div>
 
-  <!-- Bottom Navigation Bar -->
   <nav class="fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 px-2 py-1.5 flex justify-around items-center shadow-lg">
-    <button onclick="switchTab('scan')" id="nav-scan" class="nav-btn flex flex-col items-center py-1 px-3 rounded-xl text-teal-700 bg-teal-50 font-bold">
-      <span class="text-lg">📷</span>
+    <button type="button" onclick="switchTab('scan')" id="nav-scan" class="nav-btn flex flex-col items-center py-1 px-3 rounded-xl text-teal-700 font-bold">
+      <span class="text-lg">📸</span>
       <span class="text-[10px] mt-0.5">Scan Bill</span>
     </button>
-    <button onclick="switchTab('schedule')" id="nav-schedule" class="nav-btn flex flex-col items-center py-1 px-3 rounded-xl text-slate-500 font-medium">
+    <button type="button" onclick="switchTab('schedule')" id="nav-schedule" class="nav-btn flex flex-col items-center py-1 px-3 rounded-xl text-slate-400 font-semibold">
       <span class="text-lg">📅</span>
       <span class="text-[10px] mt-0.5">My Schedule</span>
     </button>
-    <button onclick="switchTab('refills')" id="nav-refills" class="nav-btn flex flex-col items-center py-1 px-3 rounded-xl text-slate-500 font-medium">
+    <button type="button" onclick="switchTab('refills')" id="nav-refills" class="nav-btn flex flex-col items-center py-1 px-3 rounded-xl text-slate-400 font-semibold">
       <span class="text-lg">💊</span>
-      <span class="text-[10px] mt-0.5">Refills & Order</span>
+      <span class="text-[10px] mt-0.5">Refills &amp; Order</span>
     </button>
-    <button onclick="switchTab('settings')" id="nav-settings" class="nav-btn flex flex-col items-center py-1 px-3 rounded-xl text-slate-500 font-medium">
+    <button type="button" onclick="switchTab('settings')" id="nav-settings" class="nav-btn flex flex-col items-center py-1 px-3 rounded-xl text-slate-400 font-semibold">
       <span class="text-lg">⚙️</span>
       <span class="text-[10px] mt-0.5">Settings</span>
     </button>
   </nav>
 
   <script>
-    // --- PWA Manifest Setup ---
     const manifestData = {
       name: "MediScan AI - Dawa Reminder",
       short_name: "MediScan AI",
@@ -330,36 +209,35 @@
       background_color: "#f4f7f6",
       theme_color: "#0f766e",
       icons: [{
-        src: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%230f766e'/><text x='50' y='66' font-size='54' text-anchor='middle'>💊</text></svg>",
+        src: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%230f766e'/><text x='50' y='65' font-size='50' text-anchor='middle' fill='white'>💊</text></svg>",
         sizes: "512x512",
         type: "image/svg+xml"
       }]
     };
     document.getElementById('pwa-manifest').setAttribute('href', 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(manifestData)));
 
-    // --- State Management ---
     let medicines = JSON.parse(localStorage.getItem('mediscan_meds') || '[]');
     let settings = JSON.parse(localStorage.getItem('mediscan_settings') || '{"apiKey":"","storeName":"","storePhone":"","caregiverPhone":""}');
     let currentImageBase64 = "";
     let currentImageMime = "image/jpeg";
+    let editingIndex = -1;
 
-    // --- Phone Number Normalizer (Auto +91 for India) ---
     function formatIndianWhatsAppNumber(rawInput) {
       if (!rawInput) return "";
-      // Remove +, spaces, dashes, brackets
       let digits = String(rawInput).replace(/\D/g, '');
-      // Strip leading 0 if 11 digits (e.g., 09876543210 -> 9876543210)
       if (digits.length === 11 && digits.startsWith('0')) {
         digits = digits.substring(1);
       }
-      // If 10 digits Indian mobile number, prepend 91
       if (digits.length === 10) {
         return '91' + digits;
       }
       return digits;
     }
 
-    // --- Init UI ---
+    function saveMedicinesToStorage() {
+      localStorage.setItem('mediscan_meds', JSON.stringify(medicines));
+    }
+
     function initApp() {
       document.getElementById('settingApiKey').value = settings.apiKey || '';
       document.getElementById('settingStoreName').value = settings.storeName || '';
@@ -367,9 +245,322 @@
       document.getElementById('settingCaregiverPhone').value = settings.caregiverPhone || '';
       updateStatusBadges();
       renderMedicines();
+      renderRefills();
+      switchTab('scan');
     }
 
     function updateStatusBadges() {
       const dot = document.getElementById('aiStatusDot');
       if (settings.apiKey && settings.apiKey.trim().startsWith('AIza')) {
-        dot.className = "inline-flex items-center gap-1
+        dot.className = "inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200 cursor-pointer";
+        dot.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> AI Ready';
+      } else {
+        dot.className = "inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-200 cursor-pointer";
+        dot.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Setup Key';
+      }
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-view').forEach(function(el) {
+        el.classList.add('hidden');
+      });
+      const targetView = document.getElementById('view-' + tabName);
+      if (targetView) {
+        targetView.classList.remove('hidden');
+      }
+      document.querySelectorAll('.nav-btn').forEach(function(btn) {
+        btn.classList.remove('text-teal-700', 'font-bold');
+        btn.classList.add('text-slate-400', 'font-semibold');
+      });
+      const activeNav = document.getElementById('nav-' + tabName);
+      if (activeNav) {
+        activeNav.classList.remove('text-slate-400', 'font-semibold');
+        activeNav.classList.add('text-teal-700', 'font-bold');
+      }
+      if (tabName === 'schedule') renderMedicines();
+      if (tabName === 'refills') renderRefills();
+    }
+
+    function handleImageUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      currentImageMime = file.type || 'image/jpeg';
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const result = e.target.result;
+        currentImageBase64 = result.split(',')[1] || '';
+        document.getElementById('billPreview').src = result;
+        document.getElementById('previewContainer').classList.remove('hidden');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearImage() {
+      currentImageBase64 = "";
+      document.getElementById('cameraInput').value = "";
+      document.getElementById('galleryInput').value = "";
+      document.getElementById('billPreview').src = "";
+      document.getElementById('previewContainer').classList.add('hidden');
+    }
+
+    async function analyzeBillWithAI() {
+      const apiKey = (settings.apiKey || '').trim();
+      if (!apiKey || !apiKey.startsWith('AIza')) {
+        alert('Kripya pehle Settings mein apni Gemini API Key save karein.');
+        switchTab('settings');
+        return;
+      }
+      if (!currentImageBase64) {
+        alert('Kripya pehle parcha ya bill ki photo chunein.');
+        return;
+      }
+
+      const scanBtn = document.getElementById('scanBtn');
+      const scanLoading = document.getElementById('scanLoading');
+      scanBtn.disabled = true;
+      scanBtn.classList.add('opacity-50');
+      scanLoading.classList.remove('hidden');
+
+      try {
+        const promptText = 'Extract all medicines from this medical bill or prescription image. Return ONLY a valid JSON array of objects with keys: "name" (string), "dosage" (string, e.g. "1 Goli"), "time" (one of: "Subah (8:00 AM)", "Dopahar (1:00 PM)", "Shaam (6:00 PM)", "Raat (9:00 PM)"), "food" (one of: "Khane ke baad", "Khane se pehle", "Kisi bhi samay"), and "qty" (number, default 10).';
+        const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + encodeURIComponent(apiKey);
+        const response = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{
+              parts: [
+                { text: promptText },
+                { inlineData: { mimeType: currentImageMime, data: currentImageBase64 } }
+              ]
+            }]
+          })
+        });
+
+        if (!response.ok) {
+          throw new Error('API Error: ' + response.status);
+        }
+        const data = await response.json();
+        const rawText = (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0] && data.candidates[0].content.parts[0].text) || '[]';
+        const cleaned = rawText.replace(/```json/gi, '').replace(/```/g, '').trim();
+        const parsed = JSON.parse(cleaned);
+        if (!Array.isArray(parsed) || parsed.length === 0) {
+          alert('Is photo se koi dawa nahi mil saki. Kripya saaf photo upload karein ya Demo Bill try karein.');
+          return;
+        }
+        parsed.forEach(function(item) {
+          medicines.push({
+            name: item.name || 'Unknown Medicine',
+            dosage: item.dosage || '1 Goli',
+            time: item.time || 'Subah (8:00 AM)',
+            food: item.food || 'Khane ke baad',
+            qty: Number(item.qty) >= 0 ? Number(item.qty) : 10,
+            takenToday: false
+          });
+        });
+        saveMedicinesToStorage();
+        clearImage();
+        renderMedicines();
+        renderRefills();
+        switchTab('schedule');
+      } catch (err) {
+        alert('Scan karne mein samasya aayi: ' + err.message);
+      } finally {
+        scanBtn.disabled = false;
+        scanBtn.classList.remove('opacity-50');
+        scanLoading.classList.add('hidden');
+      }
+    }
+
+    function loadDemoMedicines() {
+      medicines = [
+        { name: 'Dolo 650mg', dosage: '1 Goli', time: 'Subah (8:00 AM)', food: 'Khane ke baad', qty: 10, takenToday: false },
+        { name: 'Pan-D Capsule', dosage: '1 Capsule', time: 'Subah (8:00 AM)', food: 'Khane se pehle', qty: 3, takenToday: false },
+        { name: 'Azithromycin 500mg', dosage: '1 Goli', time: 'Dopahar (1:00 PM)', food: 'Khane ke baad', qty: 4, takenToday: false },
+        { name: 'Shelcal 500', dosage: '1 Goli', time: 'Raat (9:00 PM)', food: 'Khane ke baad', qty: 15, takenToday: false }
+      ];
+      saveMedicinesToStorage();
+      renderMedicines();
+      renderRefills();
+      switchTab('schedule');
+    }
+
+    function renderMedicines() {
+      const container = document.getElementById('medicineList');
+      if (!container) return;
+      if (medicines.length === 0) {
+        container.innerHTML = '<div class="bg-white rounded-2xl p-6 border border-slate-200 text-center space-y-2"><div class="text-3xl">💊</div><p class="text-sm font-bold text-slate-700">Abhi koi dawa add nahi hai</p><p class="text-xs text-slate-500">Naya bill scan karein, Demo Bill load karein, ya "+ Add Karein" dabayein.</p></div>';
+        return;
+      }
+      container.innerHTML = medicines.map(function(med, idx) {
+        const lowBadge = Number(med.qty) <= 5
+          ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700">Kam Stock: ' + med.qty + ' bachi</span>'
+          : '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600">Stock: ' + med.qty + '</span>';
+        const takenBtnClass = med.takenToday
+          ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+          : 'bg-teal-600 hover:bg-teal-700 text-white';
+        const takenBtnText = med.takenToday ? '✅ Le Li Gayi' : '💊 Dawa Le Li';
+        return '<div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">' +
+          '<div class="flex items-start justify-between gap-2">' +
+            '<div>' +
+              '<h3 class="text-sm font-extrabold text-slate-900">' + escapeHtml(med.name) + '</h3>' +
+              '<p class="text-xs text-slate-500 mt-0.5">' + escapeHtml(med.dosage) + ' • ' + escapeHtml(med.time) + '</p>' +
+              '<p class="text-[11px] font-semibold text-teal-700 mt-0.5">' + escapeHtml(med.food) + '</p>' +
+            '</div>' +
+            lowBadge +
+          '</div>' +
+          '<div class="flex items-center gap-2 pt-1">' +
+            '<button type="button" onclick="takeDose(' + idx + ')" class="flex-1 py-2 px-3 rounded-xl font-bold text-xs transition ' + takenBtnClass + '">' + takenBtnText + '</button>' +
+            '<button type="button" onclick="openEditModal(' + idx + ')" class="py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">✏️ Edit</button>' +
+            '<button type="button" onclick="deleteMedicine(' + idx + ')" class="py-2 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-xs">🗑️</button>' +
+          '</div>' +
+        '</div>';
+      }).join('');
+    }
+
+    function takeDose(index) {
+      const med = medicines[index];
+      if (!med) return;
+      if (!med.takenToday && Number(med.qty) > 0) {
+        med.qty = Number(med.qty) - 1;
+      }
+      med.takenToday = !med.takenToday;
+      saveMedicinesToStorage();
+      renderMedicines();
+      renderRefills();
+    }
+
+    function deleteMedicine(index) {
+      medicines.splice(index, 1);
+      saveMedicinesToStorage();
+      renderMedicines();
+      renderRefills();
+    }
+
+    function renderRefills() {
+      const container = document.getElementById('refillList');
+      if (!container) return;
+      if (medicines.length === 0) {
+        container.innerHTML = '<div class="bg-white rounded-2xl p-6 border border-slate-200 text-center space-y-2"><div class="text-3xl">📦</div><p class="text-sm font-bold text-slate-700">Koi dawa list mein nahi hai</p><p class="text-xs text-slate-500">Pehle apni dawaiyan add karein.</p></div>';
+        return;
+      }
+      const sorted = medicines.map(function(m, i) { return { med: m, idx: i }; })
+        .sort(function(a, b) { return Number(a.med.qty) - Number(b.med.qty); });
+      container.innerHTML = sorted.map(function(item) {
+        const med = item.med;
+        const idx = item.idx;
+        const isLow = Number(med.qty) <= 5;
+        const statusClass = isLow ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700';
+        const statusText = isLow ? 'Refill Zaroori (' + med.qty + ' bachi)' : 'Stock Theek (' + med.qty + ' bachi)';
+        return '<div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">' +
+          '<div class="flex items-center justify-between">' +
+            '<div>' +
+              '<h3 class="text-sm font-extrabold text-slate-900">' + escapeHtml(med.name) + '</h3>' +
+              '<p class="text-xs text-slate-500">' + escapeHtml(med.dosage) + '</p>' +
+            '</div>' +
+            '<span class="px-2.5 py-1 rounded-full text-[11px] font-bold ' + statusClass + '">' + statusText + '</span>' +
+          '</div>' +
+          '<div class="flex gap-2">' +
+            '<button type="button" onclick="orderRefillWhatsApp(' + idx + ')" class="flex-1 py-2 px-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-sm">📲 WhatsApp Order</button>' +
+            '<button type="button" onclick="restockMedicine(' + idx + ')" class="py-2 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl">+10 Stock Add</button>' +
+          '</div>' +
+        '</div>';
+      }).join('');
+    }
+
+    function orderRefillWhatsApp(index) {
+      const med = medicines[index];
+      if (!med) return;
+      const storeName = settings.storeName ? settings.storeName + ', ' : '';
+      const msg = 'Namaste ' + storeName + 'mujhe ye dawa order karni hai: ' + med.name + ' (' + med.dosage + '). Kripya availability batayein.';
+      const phone = formatIndianWhatsAppNumber(settings.storePhone);
+      const url = phone
+        ? 'https://wa.me/' + phone + '?text=' + encodeURIComponent(msg)
+        : 'https://wa.me/?text=' + encodeURIComponent(msg);
+      window.open(url, '_blank');
+    }
+
+    function restockMedicine(index) {
+      if (!medicines[index]) return;
+      medicines[index].qty = Number(medicines[index].qty || 0) + 10;
+      saveMedicinesToStorage();
+      renderMedicines();
+      renderRefills();
+    }
+
+    function openEditModal(index) {
+      editingIndex = index;
+      const modal = document.getElementById('editModal');
+      const title = document.getElementById('editModalTitle');
+      if (index === -1) {
+        title.textContent = 'Nayi Dawa Add Karein';
+        document.getElementById('editName').value = '';
+        document.getElementById('editDosage').value = '1 Goli';
+        document.getElementById('editTime').value = 'Subah (8:00 AM)';
+        document.getElementById('editFood').value = 'Khane ke baad';
+        document.getElementById('editQty').value = '10';
+      } else {
+        const med = medicines[index];
+        title.textContent = 'Dawa Edit Karein';
+        document.getElementById('editName').value = med.name || '';
+        document.getElementById('editDosage').value = med.dosage || '1 Goli';
+        document.getElementById('editTime').value = med.time || 'Subah (8:00 AM)';
+        document.getElementById('editFood').value = med.food || 'Khane ke baad';
+        document.getElementById('editQty').value = med.qty != null ? med.qty : 10;
+      }
+      modal.classList.remove('hidden');
+    }
+
+    function closeEditModal() {
+      document.getElementById('editModal').classList.add('hidden');
+    }
+
+    function saveMedicineEdit() {
+      const name = document.getElementById('editName').value.trim();
+      if (!name) {
+        alert('Kripya dawa ka naam likhein.');
+        return;
+      }
+      const medObj = {
+        name: name,
+        dosage: document.getElementById('editDosage').value.trim() || '1 Goli',
+        time: document.getElementById('editTime').value,
+        food: document.getElementById('editFood').value,
+        qty: Math.max(0, Number(document.getElementById('editQty').value) || 0),
+        takenToday: editingIndex >= 0 && medicines[editingIndex] ? !!medicines[editingIndex].takenToday : false
+      };
+      if (editingIndex === -1) {
+        medicines.push(medObj);
+      } else {
+        medicines[editingIndex] = medObj;
+      }
+      saveMedicinesToStorage();
+      renderMedicines();
+      renderRefills();
+      closeEditModal();
+    }
+
+    function saveSettings() {
+      settings = {
+        apiKey: document.getElementById('settingApiKey').value.trim(),
+        storeName: document.getElementById('settingStoreName').value.trim(),
+        storePhone: document.getElementById('settingStorePhone').value.trim(),
+        caregiverPhone: document.getElementById('settingCaregiverPhone').value.trim()
+      };
+      localStorage.setItem('mediscan_settings', JSON.stringify(settings));
+      updateStatusBadges();
+      const msg = document.getElementById('settingsSavedMsg');
+      if (msg) {
+        msg.classList.remove('hidden');
+        setTimeout(function() { msg.classList.add('hidden'); }, 3000);
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    initApp();
+  </script>
+</body>
+</html>
