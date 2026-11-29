@@ -1,0 +1,14 @@
+Starting post processing
+Skipping form detection
+Post processing - header rules
+Post processing - redirect rules
+Post processing done
+Section completed: postprocessing
+Pending database migrations:
+  - 20261129120013_create_workspaces
+Database snapshot created
+Database migrations applied:
+  - 20261129120013_create_workspaces
+Starting Netlify Server
+Netlify Server ready
+Site is live ✨
